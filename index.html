@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Solar System with Textures in Three.js</title>
+    <style>
+        body {
+            margin: 0;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(100, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Orbit Controls for 3D rotation
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+        // Texture loader
+        const textureLoader = new THREE.TextureLoader();
+
+        // Sun
+        const sunTexture = textureLoader.load('sun.jpeg'); // Local path to sun texture
+        const sunGeometry = new THREE.SphereGeometry(3, 32, 32);
+        const sunMaterial = new THREE.MeshBasicMaterial({ map: sunTexture });
+        const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+        scene.add(sun);
+
+        // Earth
+
+        const planetsData = [
+            { name: 'Mercury', texture: 'mercury.jpeg', size: 0.5, orbitRadius: 5, speed: 0.004 },
+            { name: 'Venus', texture: 'venus.jpeg', size: 0.9, orbitRadius: 7, speed: 0.003 },
+            { name: 'Earth', texture: 'earth.jpeg', size: 1, orbitRadius: 9, speed: 0.002 },
+            { name: 'Mars', texture: 'mars.jpeg', size: 0.7, orbitRadius: 11, speed: 0.0018 },
+            { name: 'Jupiter', texture: 'jupiter.jpeg', size: 2.2, orbitRadius: 15, speed: 0.0014 },
+            { name: 'Saturn', texture: 'saturn.jpeg', size: 1.8, orbitRadius: 19, speed: 0.0012 },
+            { name: 'Uranus', texture: 'uranus.jpeg', size: 1.5, orbitRadius: 23, speed: 0.001 },
+            { name: 'Neptune', texture: 'neptune.jpeg', size: 1.4, orbitRadius: 27, speed: 0.0009 }
+        ];
+
+        const planets = [];
+
+        planetsData.forEach((planetData) => {
+            // Planet
+            const planetTexture = textureLoader.load(planetData.texture);
+            const planetGeometry = new THREE.SphereGeometry(planetData.size, 32, 32);
+            const planetMaterial = new THREE.MeshStandardMaterial({ map: planetTexture });
+            const planet = new THREE.Mesh(planetGeometry, planetMaterial);
+            planet.orbitRadius = planetData.orbitRadius;
+            planet.speed = planetData.speed;
+            planet.position.x = planet.orbitRadius;
+            scene.add(planet);
+            planets.push(planet);
+
+            // Orbit
+            const orbitPoints = [];
+            const orbitVertices = 64; // Number of points in the orbit
+            for (let i = 0; i <= orbitVertices; i++) {
+                const angle = (i / orbitVertices) * Math.PI * 2; // Full circle
+                const x = planetData.orbitRadius * Math.cos(angle);
+                const z = planetData.orbitRadius * Math.sin(angle);
+                orbitPoints.push(new THREE.Vector3(x, 0, z)); // Y coordinate is 0 for orbits
+            }
+
+            const orbitGeometry = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+            const orbitMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 });
+            const orbit = new THREE.LineLoop(orbitGeometry, orbitMaterial);
+            scene.add(orbit);
+        });
+
+
+
+        // Lighting (point light to represent the sun)
+        const light = new THREE.PointLight(0xffffff, 1, 1000);
+        light.position.set(0, 0, 0); // Sunlight from the sun's position
+        scene.add(light);
+
+        // Camera position
+        camera.position.z = 20;
+        controls.update();
+
+        // Animate planets
+        function animate() {
+            requestAnimationFrame(animate);
+
+            planets.forEach((planet) => {
+                planet.rotation.y += 0.01;
+                planet.position.x = planet.orbitRadius * Math.cos(Date.now() * planet.speed);
+                planet.position.z = planet.orbitRadius * Math.sin(Date.now() * planet.speed);
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Responsive window resize
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+
+    </script>
+</body>
+</html>
